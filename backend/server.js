@@ -31,17 +31,33 @@ const app = express();
 // const server = http.createServer(app);
 
 //* middleware to handle CORS
-app.use(cors({
-    origin: [
-        "https://collaspace.netlify.app",
-        "http://localhost:5173"
-    ],
+const allowedOrigins = [
+    "https://collaspace.netlify.app",
+    "http://localhost:5173",
+    process.env.CLIENT_URL,
+].filter(Boolean).map((o) => o.replace(/\/$/, ""));
+
+const corsOptions = {
+    origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)),
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"]
-}));
+    allowedHeaders: ["Content-Type", "Authorization"],
+};
 
-app.options(/(.*)/, cors());
+app.use(cors(corsOptions));
+app.options(/(.*)/, cors(corsOptions));
+
+// app.use(cors({
+//     origin: [
+//         "https://collaspace.netlify.app",
+//         "http://localhost:5173"
+//     ],
+//     credentials: true,
+//     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+//     allowedHeaders: ["Content-Type", "Authorization"]
+// }));
+
+// app.options(/(.*)/, cors());
 
 //* connect to database
 connectDB();
