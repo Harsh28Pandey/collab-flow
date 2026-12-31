@@ -151,6 +151,15 @@ const timesheetSchema = new mongoose.Schema(
             type: Boolean,
             default: false,
         },
+        teamId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Team",
+            index: true,
+        },
+        teamCode: {
+            type: String,
+            index: true,
+        },
     },
     {
         timestamps: true,
@@ -159,6 +168,7 @@ const timesheetSchema = new mongoose.Schema(
 
 // Compound Index
 timesheetSchema.index({
+    teamId: 1,
     employee: 1,
     date: 1,
 });

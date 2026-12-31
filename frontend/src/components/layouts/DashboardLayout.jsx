@@ -71,7 +71,7 @@ const DashboardLayout = ({ children, activeMenu }) => {
                 <div className="flex w-full relative pt-[64px] z-10">
 
                     {/* Desktop Sidebar (Adjusted to start below the 64px header) */}
-                    <aside className="hidden lg:block fixed top-[80px] left-[24px] xl:left-[40px] h-[calc(100vh-100px)] w-[245px] z-30 flex-shrink-0 bg-zinc-950/60 backdrop-blur-2xl border border-white/10 rounded-[2rem] shadow-[inset_0_1px_1px_rgba(255,255,255,0.05),0_10px_40px_rgba(0,0,0,0.7)] overflow-hidden">
+                    <aside className="hidden lg:block fixed top-[80px] left-[24px] xl:left-[40px] h-[calc(100vh-100px)] w-[245px] z-30 flex-shrink-0 bg-zinc-950/60 backdrop-blur-2xl border border-white/10 rounded-3xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.05),0_10px_40px_rgba(0,0,0,0.7)] overflow-hidden">
                         <SideMenu activeMenu={activeMenu} />
                     </aside>
 

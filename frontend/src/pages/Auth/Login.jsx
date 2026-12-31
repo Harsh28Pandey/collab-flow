@@ -33,6 +33,7 @@ const Login = () => {
     //* handle login form submit
     const handleLogin = async (e) => {
         e.preventDefault();
+        if (loading) return;
 
         if (!validateEmail(email)) {
             setError("Please enter a valid email address");

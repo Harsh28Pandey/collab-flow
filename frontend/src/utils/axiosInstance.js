@@ -35,9 +35,26 @@ axiosInstance.interceptors.response.use(
         //* handle common errors globally
         if (error.response) {
             if (error.response.status === 401) {
-                //* redirect to login page
                 localStorage.removeItem("token");
-                window.location.href = "/login";
+                const publicAuthPaths = [
+                    "/",
+                    "/login",
+                    "/signup",
+                    "/verify-email",
+                    "/verify",
+                    "/forgot-password",
+                    "/verify-otp",
+                    "/change-password",
+                    "/features",
+                    "/about",
+                ];
+                const currentPath = window.location.pathname;
+                const isPublic = publicAuthPaths.some(
+                    (p) => currentPath === p || (p !== "/" && currentPath.startsWith(`${p}/`))
+                );
+                if (!isPublic) {
+                    window.location.href = "/login";
+                }
             } else if (error.response.status === 500) {
                 console.error("Server error. Please try again later.");
             }

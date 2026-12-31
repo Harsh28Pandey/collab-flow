@@ -6,6 +6,7 @@ import DashboardLayout from '../../components/layouts/DashboardLayout';
 import AvatarGroup from '../../components/AvatarGroup';
 import moment from 'moment';
 import { LuSquareArrowOutUpRight } from 'react-icons/lu';
+import TaskComments from '../../components/Tasks/TaskComments.jsx';
 
 const ViewTaskDetails = () => {
 
@@ -180,6 +181,8 @@ const ViewTaskDetails = () => {
                                 )}
                             </div>
                         </div>
+
+                        <TaskComments taskId={task._id} initialComments={task.comments || []} />
 
                     </div>
                 )}

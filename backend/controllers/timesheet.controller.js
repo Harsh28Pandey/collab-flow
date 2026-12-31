@@ -75,6 +75,13 @@ const createTimesheet = async (req, res) => {
             });
         }
 
+        if (String(employee.teamId || "") !== String(req.user.teamId || "") && employee.teamCode !== req.user.teamCode) {
+            return res.status(403).json({
+                success: false,
+                message: "Access denied: employee belongs to a different team",
+            });
+        }
+
         // ---- REQUIRED FIELD VALIDATION ----
         const errors = {};
 
@@ -210,6 +217,10 @@ const createTimesheet = async (req, res) => {
 
             tasks: safeTasks,
 
+            teamId: req.user.teamId,
+
+            teamCode: req.user.teamCode,
+
         });
 
         return res.status(201).json({
@@ -250,6 +261,7 @@ const getAllTimesheets = async (req, res) => {
 
         const query = {
             isDeleted: false,
+            teamId: req.user.teamId,
         };
 
         // Status Filter
@@ -509,7 +521,8 @@ const getTimesheetStats = async (req, res) => {
         ] = await Promise.all([
 
             User.countDocuments({
-                role: "user",
+                role: "member",
+                teamId: req.user.teamId,
             }),
 
             Timesheet.aggregate([
@@ -517,6 +530,7 @@ const getTimesheetStats = async (req, res) => {
                 {
                     $match: {
                         isDeleted: false,
+                        teamId: req.user.teamId,
                     },
                 },
 
@@ -600,6 +614,7 @@ const getTimesheetStats = async (req, res) => {
                     $match: {
 
                         isDeleted: false,
+                        teamId: req.user.teamId,
 
                         date: {
 
@@ -640,6 +655,7 @@ const getTimesheetStats = async (req, res) => {
                     $match: {
 
                         isDeleted: false,
+                        teamId: req.user.teamId,
 
                         date: {
 
@@ -690,6 +706,7 @@ const getTimesheetStats = async (req, res) => {
                     $match: {
 
                         isDeleted: false,
+                        teamId: req.user.teamId,
 
                         date: {
 
@@ -836,6 +853,7 @@ const getSingleTimesheet = async (req, res) => {
         const timesheet = await Timesheet.findOne({
             _id: id,
             isDeleted: false,
+            teamId: req.user.teamId,
         })
             .populate(
                 "employee",
@@ -889,6 +907,7 @@ const approveTimesheet = async (req, res) => {
         const timesheet = await Timesheet.findOne({
             _id: req.params.id,
             isDeleted: false,
+            teamId: req.user.teamId,
         });
 
         if (!timesheet) {
@@ -954,6 +973,7 @@ const rejectTimesheet = async (req, res) => {
         const timesheet = await Timesheet.findOne({
             _id: req.params.id,
             isDeleted: false,
+            teamId: req.user.teamId,
         });
 
         if (!timesheet) {
@@ -993,6 +1013,7 @@ const deleteTimesheet = async (req, res) => {
         const timesheet = await Timesheet.findOne({
             _id: req.params.id,
             isDeleted: false,
+            teamId: req.user.teamId,
         });
 
         if (!timesheet) {

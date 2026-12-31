@@ -33,6 +33,8 @@ export const API_PATHS = {
         BULK_DELETE_TASKS: "/api/tasks/bulk-delete",  //* bulk delete tasks (admin only)
         UPDATE_TASK_STATUS: (taskId) => `/api/tasks/${taskId}`,  //* update task status
         UPDATE_TODO_CHECKLIST: (taskId) => `/api/tasks/${taskId}/todo`,  //* update todo checklist
+        ADD_COMMENT: (taskId) => `/api/tasks/${taskId}/comments`,
+        DELETE_COMMENT: (taskId, commentId) => `/api/tasks/${taskId}/comments/${commentId}`,
     },
 
     REPORTS: {
@@ -173,20 +175,95 @@ export const API_PATHS = {
         GET_PROJECT_FILES: (projectId) => `/api/projects/${projectId}/files`,  //* get files linked to a project
     },
 
-    // INSIGHTS (admin only)
+    // INSIGHTS
     INSIGHTS: {
         GET_ADMIN_INSIGHTS: (range = 30) => `/api/insights/admin?range=${range}`,
-        GET_AI_SUMMARY: (range = 30) => `/api/insights/admin/ai-summary?range=${range}`,
         GET_MY_INSIGHTS: (range = 30) => `/api/insights/me?range=${range}`,
-        GET_MY_AI_SUMMARY: (range = 30) => `/api/insights/me/ai-summary?range=${range}`,
     },
 
-    // COLLAB AI
-    COLLAB_AI: {
-        ASK: "/api/collab-ai/ask",
-        HISTORY: "/api/collab-ai/history",
-        CLEAR: "/api/collab-ai/clear",
-        UPDATE_MESSAGE: (messageId) => `/api/collab-ai/message/${messageId}`,
-        DELETE_MESSAGE: (messageId) => `/api/collab-ai/message/${messageId}`,
+    // REAL-TIME MESSAGING & GROUPS
+    MESSAGING: {
+        UNREAD_CONVERSATIONS: "/api/messaging/unread-conversations",
+        CONVERSATIONS: "/api/messaging/conversations",
+        CREATE_DIRECT: "/api/messaging/conversations",
+        MESSAGES: (convId) => `/api/messaging/conversations/${convId}/messages`,
+        SEND_MESSAGE: (convId) => `/api/messaging/conversations/${convId}/messages`,
+        MARK_READ: (convId) => `/api/messaging/conversations/${convId}/read`,
+        MUTE: (convId) => `/api/messaging/conversations/${convId}/mute`,
+        ARCHIVE: (convId) => `/api/messaging/conversations/${convId}/archive`,
+        CLEAR: (convId) => `/api/messaging/conversations/${convId}/clear`,
+        UPLOAD: "/api/messaging/upload",
+        EDIT_MESSAGE: (msgId) => `/api/messaging/messages/${msgId}`,
+        DELETE_MESSAGE: (msgId) => `/api/messaging/messages/${msgId}`,
+        REACT: (msgId) => `/api/messaging/messages/${msgId}/reactions`,
+        PIN: (msgId) => `/api/messaging/messages/${msgId}/pin`,
+        BOOKMARK: (msgId) => `/api/messaging/messages/${msgId}/bookmark`,
+        BOOKMARKS: "/api/messaging/bookmarks",
+        GROUPS: "/api/messaging/groups",
+        GROUP_DETAILS: (id) => `/api/messaging/groups/${id}`,
+        GROUP_MEMBERS: (id) => `/api/messaging/groups/${id}/members`,
+        REMOVE_GROUP_MEMBER: (id, userId) => `/api/messaging/groups/${id}/members/${userId}`,
+    },
+
+    // TEAMMATES
+    TEAMMATES: {
+        LIST: "/api/team/teammates",
+        PROFILE: (userId) => `/api/team/teammates/${userId}`,
+        UPDATE_ROLE: (userId) => `/api/team/teammates/${userId}/role`,
+        UPDATE_STATUS: (userId) => `/api/team/teammates/${userId}/status`,
+        REMOVE: (userId) => `/api/team/teammates/${userId}`,
+    },
+
+    // NOTIFICATIONS
+    NOTIFICATIONS: {
+        LIST: "/api/notifications",
+        UNREAD_COUNT: "/api/notifications/unread-count",
+        MARK_READ: (id) => `/api/notifications/${id}/read`,
+        MARK_ALL_READ: "/api/notifications/read-all",
+        DELETE: (id) => `/api/notifications/${id}`,
+    },
+
+    // TEAM MEETINGS
+    MEETINGS: {
+        LIST: "/api/meetings",
+        UNREAD_COUNT: "/api/meetings/unread-count",
+        MARK_ALL_READ: "/api/meetings/mark-all-read",
+        MARK_READ: (id) => `/api/meetings/${id}/read`,
+        CHECK_CONFLICTS: "/api/meetings/check-conflicts",
+        CREATE: "/api/meetings",
+        GET: (id) => `/api/meetings/${id}`,
+        ICS: (id) => `/api/meetings/${id}/ics`,
+        UPDATE: (id) => `/api/meetings/${id}`,
+        DELETE: (id) => `/api/meetings/${id}`,
+        RSVP: (id) => `/api/meetings/${id}/rsvp`,
+        TOKEN: (id) => `/api/meetings/${id}/token`,
+        JOIN: (id) => `/api/meetings/${id}/join`,
+        ATTENDANCE: (id) => `/api/meetings/${id}/attendance`,
+        LEAVE: (id) => `/api/meetings/${id}/leave`,
+        END: (id) => `/api/meetings/${id}/end`,
+        LOCK: (id) => `/api/meetings/${id}/lock`,
+        MUTE_PARTICIPANT: (id) => `/api/meetings/${id}/mute-participant`,
+        REMOVE_PARTICIPANT: (id) => `/api/meetings/${id}/remove-participant`,
+        CHAT: (id) => `/api/meetings/${id}/chat`,
+        ACTION_TO_TASK: (id, itemId) => `/api/meetings/${id}/action-items/${itemId}/to-task`,
+    },
+
+    // WORKSPACE (ANNOUNCEMENTS, ACTIVITY, AUDIT LOGS, SEARCH, PREFERENCES)
+    WORKSPACE: {
+        ANNOUNCEMENTS: "/api/workspace/announcements",
+        ANNOUNCEMENT_BY_ID: (id) => `/api/workspace/announcements/${id}`,
+        ANNOUNCEMENT_READ: (id) => `/api/workspace/announcements/${id}/read`,
+        ANNOUNCEMENT_ACK: (id) => `/api/workspace/announcements/${id}/acknowledge`,
+        ANNOUNCEMENT_REACT: (id) => `/api/workspace/announcements/${id}/react`,
+        ANNOUNCEMENT_COMMENTS: (id) => `/api/workspace/announcements/${id}/comments`,
+        ACTIVITY: "/api/workspace/activity",
+        ACTIVITY_READ: "/api/workspace/activity/read",
+        UNREAD_COUNTS: "/api/workspace/unread-counts",
+        DASHBOARD_ADMIN: "/api/workspace/dashboard/admin",
+        DASHBOARD_USER: "/api/workspace/dashboard/user",
+        DASHBOARD_PREFERENCES: "/api/workspace/dashboard/preferences",
+        AUDIT_LOGS: "/api/workspace/audit-logs",
+        SEARCH: "/api/workspace/search",
+        PREFERENCES: "/api/workspace/preferences",
     },
 };

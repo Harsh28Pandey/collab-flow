@@ -1,21 +1,27 @@
 const express = require("express");
 const { registerUser, loginUser, getUserProfile, updateUserProfile, changePassword, forgotPassword, logoutUser, verification, verifyOTP, getTeamByCode } = require("../controllers/auth.controller.js");
 const { protect } = require("../middlewares/auth.middleware.js");
+const { createRateLimiter } = require("../middlewares/rateLimit.middleware.js");
 const upload = require("../middlewares/upload.middleware.js");
 const imagekit = require("../config/imagekit.js");
 
 const router = express.Router();
+const authLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    message: "Too many authentication attempts. Please wait a few minutes and try again.",
+});
 
 //* auth routes
-router.post("/register", registerUser);  //* register a 
-router.post("/verify", verification); //* verify the user email
-router.post("/login", loginUser);  //* login user
-router.get("/profile", protect, getUserProfile);  //* get the user profile
-router.put("/profile", protect, updateUserProfile);  //* update the user profile
+router.post("/register", authLimiter, registerUser);
+router.post("/verify", verification);
+router.post("/login", authLimiter, loginUser);
+router.get("/profile", protect, getUserProfile);
+router.put("/profile", protect, updateUserProfile);
 router.post("/logout", protect, logoutUser)
-router.post("/forgot-password", forgotPassword)
-router.post("/verify-otp/:email", verifyOTP)
-router.post("/change-password/:email", changePassword)
+router.post("/forgot-password", authLimiter, forgotPassword)
+router.post("/verify-otp/:email", authLimiter, verifyOTP)
+router.post("/change-password/:email", authLimiter, changePassword)
 router.get("/team/:teamCode", getTeamByCode);  //* get team name by team code
 
 

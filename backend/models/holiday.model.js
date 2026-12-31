@@ -54,9 +54,20 @@ const HolidaySchema = new mongoose.Schema(
             type: Date,
             default: null,
         },
+        teamId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Team",
+            index: true,
+        },
+        teamCode: {
+            type: String,
+            index: true,
+        },
     },
     { timestamps: true }
 );
+
+HolidaySchema.index({ teamId: 1, status: 1, fromDate: 1 });
 
 HolidaySchema.index({ user: 1, status: 1 });
 HolidaySchema.index({ status: 1, fromDate: 1 });

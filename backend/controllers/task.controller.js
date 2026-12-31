@@ -6,6 +6,8 @@ const User = require("../models/user.model.js");
 // ✅ NEW — needed only for the optional Project <-> Task activity-log hooks below.
 const Project = require("../models/project.model.js");
 const { sendTaskNotificationEmail } = require("../emailVerify/verifyMail.js");
+const { createBulkNotifications, createNotification, recordActivity, recordAudit } = require("../services/notificationService.js");
+const { resolveOrCreateTeamForUser } = require("../utils/teamHelper.js");
 
 // ✅ NEW — safe helper, never throws, never blocks a task response.
 // Pushes an activity entry onto a project's timeline only if the task actually has a project attached.
@@ -131,10 +133,9 @@ const getTasks = async (req, res) => {
 */
 const getTaskById = async (req, res) => {
     try {
-        const task = await Task.findById(req.params.id).populate(
-            "assignedTo",
-            "name email profileImageUrl"
-        );
+        const task = await Task.findById(req.params.id)
+            .populate("assignedTo", "name email profileImageUrl")
+            .populate("comments.author", "name email profileImageUrl role");
 
         if (!task) {
             return res.status(404).json({
@@ -173,18 +174,69 @@ const createTask = async (req, res) => {
             });
         }
 
+        if (!req.user.teamId && req.user.teamCode) {
+            await resolveOrCreateTeamForUser(req.user);
+        }
+
+        // Ensure assigned users belong to the same team
+        const validAssignees = await User.find({
+            _id: { $in: assignedTo },
+            teamCode: req.user.teamCode,
+        }).select("_id name email");
+
         const task = await Task.create({
             title,
             description,
             priority,
             dueDate,
-            assignedTo,
+            assignedTo: validAssignees.map((u) => u._id),
             createdBy: req.user._id,
+            teamId: req.user.teamId,
             teamCode: req.user.teamCode,
             todoChecklist,
             attachments,
             project: project || null
         });
+
+        const io = req.app.get("io");
+        if (validAssignees.length > 0 && req.user.teamId) {
+            await createBulkNotifications({
+                io,
+                teamId: req.user.teamId,
+                recipients: validAssignees.map((u) => u._id),
+                sender: req.user._id,
+                category: "task",
+                type: "task_assigned",
+                title: `New task assigned: ${title}`,
+                description: `${req.user.name} assigned "${title}" (${priority || "Medium"} priority) to you.`,
+                relatedEntity: {
+                    kind: "task",
+                    id: String(task._id),
+                    link: `/user/task-details/${task._id}`,
+                },
+                dedupeKey: `taskassign:${task._id}`,
+            });
+        }
+
+        if (req.user.teamId) {
+            await recordActivity({
+                io,
+                teamId: req.user.teamId,
+                actor: req.user._id,
+                type: "task_created",
+                title: `Created task "${title}"`,
+                description: `Assigned to ${validAssignees.length} member(s)`,
+                relatedEntity: { kind: "task", id: String(task._id), link: `/admin/tasks` },
+            });
+            await recordAudit({
+                teamId: req.user.teamId,
+                actor: req.user._id,
+                action: "TASK_CREATED",
+                targetType: "Task",
+                targetId: task._id,
+                metadata: { title, assigneeCount: validAssignees.length },
+            });
+        }
 
         // ✅ NEW — log this on the project's activity timeline (only if a project was picked)
         if (project) {
@@ -253,6 +305,10 @@ const updateTask = async (req, res) => {
             });
         }
 
+        if (task.teamCode !== req.user.teamCode) {
+            return res.status(403).json({ message: "Access denied: cross-team task" });
+        }
+
         task.title = req.body.title || task.title;
         task.description = req.body.description || task.description;
         task.priority = req.body.priority || task.priority;
@@ -307,6 +363,34 @@ const updateTask = async (req, res) => {
             console.error("Error sending task assignment emails:", mailErr.message);
         }
 
+        const io = req.app.get("io");
+        if (task.teamId) {
+            const teamAdmins = await User.find({ teamId: task.teamId, role: "admin", status: { $ne: "suspended" } }).select("_id");
+            const recipients = [
+                ...(task.assignedTo || []).map(String),
+                ...(req.user.role !== "admin" ? teamAdmins.map((a) => String(a._id)) : []),
+            ];
+            await createBulkNotifications({
+                io,
+                teamId: task.teamId,
+                recipients,
+                sender: req.user._id,
+                category: "task",
+                type: "task_updated",
+                title: `Task updated: ${task.title}`,
+                description: `${req.user.name} updated "${task.title}".`,
+                relatedEntity: { kind: "task", id: String(task._id), link: `/user/task-details/${task._id}` },
+            });
+            await recordActivity({
+                io,
+                teamId: task.teamId,
+                actor: req.user._id,
+                type: "task_updated",
+                title: `Updated task "${task.title}"`,
+                relatedEntity: { kind: "task", id: String(task._id), link: `/admin/tasks` },
+            });
+        }
+
         // ✅ Response mail-sending try/catch ke bahar, updateTask ke main try ke andar
         res.json({
             message: "Task updated successfully",
@@ -336,7 +420,41 @@ const deleteTask = async (req, res) => {
             });
         }
 
+        if (task.teamCode !== req.user.teamCode) {
+            return res.status(403).json({ message: "Access denied: cross-team task" });
+        }
+
+        const taskTitle = task.title;
+        const assignedRecipients = (task.assignedTo || []).map(String);
+        const taskTeamId = task.teamId;
+
         await task.deleteOne();
+
+        const io = req.app.get("io");
+        if (taskTeamId) {
+            if (assignedRecipients.length > 0) {
+                await createBulkNotifications({
+                    io,
+                    teamId: taskTeamId,
+                    recipients: assignedRecipients,
+                    sender: req.user._id,
+                    category: "task",
+                    type: "task_deleted",
+                    title: `Task deleted: ${taskTitle}`,
+                    description: `${req.user.name} removed the task "${taskTitle}".`,
+                    relatedEntity: { kind: "task", id: String(req.params.id), link: "/tasks" },
+                });
+            }
+            await recordActivity({
+                io,
+                teamId: taskTeamId,
+                actor: req.user._id,
+                type: "task_deleted",
+                title: `Deleted task "${taskTitle}"`,
+                relatedEntity: { kind: "task", id: String(req.params.id), link: "/admin/tasks" },
+            });
+        }
+
         res.json({
             message: "Task deleted successfully"
         });
@@ -421,6 +539,36 @@ const updateTaskStatus = async (req, res) => {
                 task.status === "Completed" ? "task_completed" : "task_status_changed",
                 req.user._id
             );
+        }
+
+        if (oldStatus !== task.status && task.teamId) {
+            const io = req.app.get("io");
+            const teamAdmins = await User.find({ teamId: task.teamId, role: "admin", status: { $ne: "suspended" } }).select("_id");
+            const recipients = [
+                ...(task.assignedTo || []).map(String),
+                ...(task.createdBy || []).map(String),
+                ...teamAdmins.map((a) => String(a._id)),
+            ];
+            const isCompleted = task.status === "Completed";
+            await createBulkNotifications({
+                io,
+                teamId: task.teamId,
+                recipients,
+                sender: req.user._id,
+                category: "task",
+                type: isCompleted ? "task_completed" : "task_status_changed",
+                title: isCompleted ? `Task completed: ${task.title}` : `Task status updated: ${task.title}`,
+                description: `${req.user.name} marked "${task.title}" as ${task.status}.`,
+                relatedEntity: { kind: "task", id: String(task._id), link: `/user/task-details/${task._id}` },
+            });
+            await recordActivity({
+                io,
+                teamId: task.teamId,
+                actor: req.user._id,
+                type: isCompleted ? "task_completed" : "task_updated",
+                title: isCompleted ? `Completed task "${task.title}"` : `Marked "${task.title}" as ${task.status}`,
+                relatedEntity: { kind: "task", id: String(task._id), link: `/admin/tasks` },
+            });
         }
 
         res.json({
@@ -715,4 +863,91 @@ const getUserDashboardData = async (req, res) => {
     }
 };
 
-module.exports = { getTasks, getTaskById, createTask, updateTask, deleteTask, bulkDeleteTasks, updateTaskStatus, updateTaskChecklist, getDashboardData, getUserDashboardData };
+const addTaskComment = async (req, res) => {
+    try {
+        const { text, mentions = [], replyTo = null } = req.body;
+        if (!text || !text.trim()) {
+            return res.status(400).json({ message: "Comment text is required" });
+        }
+
+        const task = await Task.findById(req.params.id);
+        if (!task) return res.status(404).json({ message: "Task not found" });
+        if (task.teamCode !== req.user.teamCode && String(task.teamId) !== String(req.user.teamId)) {
+            return res.status(403).json({ message: "Not authorized" });
+        }
+
+        task.comments.push({
+            author: req.user._id,
+            text: text.trim(),
+            mentions: Array.isArray(mentions) ? mentions : [],
+            replyTo: replyTo || null,
+        });
+        await task.save();
+
+        const updated = await Task.findById(task._id)
+            .populate("comments.author", "name email profileImageUrl role")
+            .lean();
+        const newComment = updated.comments[updated.comments.length - 1];
+
+        const io = req.app.get("io");
+        const notifyRecipients = new Set([
+            ...(task.assignedTo || []).map(String),
+            ...(task.createdBy || []).map(String),
+            ...(Array.isArray(mentions) ? mentions.map(String) : []),
+        ]);
+        notifyRecipients.delete(String(req.user._id));
+
+        if (task.teamId && notifyRecipients.size > 0) {
+            await createBulkNotifications({
+                io,
+                teamId: task.teamId,
+                recipients: Array.from(notifyRecipients),
+                sender: req.user._id,
+                category: "task",
+                type: "task_comment",
+                title: `New comment on "${task.title}"`,
+                description: `${req.user.name}: ${text.trim().slice(0, 120)}`,
+                relatedEntity: {
+                    kind: "task",
+                    id: String(task._id),
+                    link: `/user/task-details/${task._id}`,
+                },
+            });
+        }
+
+        if (io && task.teamId) {
+            io.to(`team:${task.teamId}`).emit("task:comment", {
+                taskId: String(task._id),
+                comment: newComment,
+            });
+        }
+
+        res.status(201).json({ comment: newComment });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to add comment", error: error.message });
+    }
+};
+
+const deleteTaskComment = async (req, res) => {
+    try {
+        const task = await Task.findById(req.params.id);
+        if (!task) return res.status(404).json({ message: "Task not found" });
+        if (task.teamCode !== req.user.teamCode && String(task.teamId) !== String(req.user.teamId)) {
+            return res.status(403).json({ message: "Not authorized" });
+        }
+
+        const comment = task.comments.id(req.params.commentId);
+        if (!comment) return res.status(404).json({ message: "Comment not found" });
+        if (String(comment.author) !== String(req.user._id) && req.user.role !== "admin") {
+            return res.status(403).json({ message: "Not authorized to delete this comment" });
+        }
+
+        comment.deleteOne();
+        await task.save();
+        res.status(200).json({ ok: true });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to delete comment", error: error.message });
+    }
+};
+
+module.exports = { getTasks, getTaskById, createTask, updateTask, deleteTask, bulkDeleteTasks, updateTaskStatus, updateTaskChecklist, getDashboardData, getUserDashboardData, addTaskComment, deleteTaskComment };

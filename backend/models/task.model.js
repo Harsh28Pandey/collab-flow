@@ -46,6 +46,11 @@ const taskSchema = new mongoose.Schema({
         required: true,
         index: true
     },
+    teamId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Team",
+        index: true
+    },
     attachments: [{
         type: String
     }],
@@ -59,7 +64,26 @@ const taskSchema = new mongoose.Schema({
         ref: "Project",
         default: null,
         index: true
+    },
+    watchers: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    }],
+    comments: [{
+        author: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+        text: { type: String, required: true, trim: true, maxlength: 2000 },
+        mentions: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+        replyTo: { type: mongoose.Schema.Types.ObjectId, default: null },
+        attachments: [{ name: String, url: String, fileType: String }],
+        createdAt: { type: Date, default: Date.now },
+        editedAt: { type: Date, default: null }
+    }],
+    deadlineReminderSent: {
+        type: Boolean,
+        default: false
     }
 }, { timestamps: true });
+
+taskSchema.index({ teamId: 1, status: 1, dueDate: 1 });
 
 module.exports = mongoose.model("Task", taskSchema);

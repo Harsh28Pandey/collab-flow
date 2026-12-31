@@ -9,7 +9,17 @@ const protect = async (req, res, next) => {
         if (token && token.startsWith("Bearer")) {
             token = token.split(" ")[1];  //* extract token
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
-            req.user = await User.findById(decoded.id).select("-password");
+            const user = await User.findById(decoded.id).select("-password");
+            if (!user) {
+                return res.status(401).json({ message: "Not authorized, user not found" });
+            }
+            if (decoded.tv !== undefined && decoded.tv !== (user.tokenVersion || 0)) {
+                return res.status(401).json({ message: "Session expired. Please log in again." });
+            }
+            if (user.status === "suspended") {
+                return res.status(403).json({ message: "Your team access has been suspended." });
+            }
+            req.user = user;
             next();
         } else {
             res.status(401).json({

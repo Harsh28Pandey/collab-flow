@@ -1,0 +1,19 @@
+port: 7880
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50100
+  use_external_ip: false
+  # For localhost Docker on Windows/macOS, single UDP mux port 7882 is exposed:
+  udp_port: 7882
+
+keys:
+  devkey: secret
+
+room:
+  auto_create: true
+  empty_timeout: 300
+  max_participants: 100
+
+logging:
+  level: info

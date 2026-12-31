@@ -1,12 +1,14 @@
 const { sendOtpMail } = require("../emailVerify/sendOtpMail.js");
 const { verifyMail, sendWelcomeTeamEmail, sendPasswordChangedEmail } = require("../emailVerify/verifyMail.js");
 const User = require('../models/user.model.js');
+const { resolveOrCreateTeamForUser } = require("../utils/teamHelper.js");
+const { createBulkNotifications, recordActivity } = require("../services/notificationService.js");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 //* generate JWT token
-const generateToken = (userId) => {
-    return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: "7d" });
+const generateToken = (userId, tokenVersion = 0) => {
+    return jwt.sign({ id: userId, tv: tokenVersion }, process.env.JWT_SECRET, { expiresIn: "7d" });
 };
 
 /**
@@ -15,13 +17,12 @@ const generateToken = (userId) => {
  * @access Public
 */
 const registerUser = async (req, res) => {
-
-    console.log(req.body);
-    console.log("CLIENT_URL:", process.env.CLIENT_URL);
-    console.log("MAIL_USER:", process.env.MAIL_USER);
-
     try {
-        const { name, email, password, profileImageUrl, role, teamName, teamCode } = req.body;
+        const { name, email: rawEmail, password, profileImageUrl, role, teamName, teamCode } = req.body;
+        const email = (rawEmail || "").trim().toLowerCase();
+        if (!name || !email || !password) {
+            return res.status(400).json({ message: "Name, email, and password are required" });
+        }
 
         //* check if user already exists
         const userExists = await User.findOne({ email });
@@ -91,12 +92,12 @@ const registerUser = async (req, res) => {
             otpExpiry: null
         });
 
-        //* send verification mail
-        // verifyMail(verificationToken, email).catch((err) => {
-        //     console.error("Email send failed:", err.message);
-        // });
+        await resolveOrCreateTeamForUser(user);
 
-        await verifyMail(verificationToken, email);
+        //* Send verification mail asynchronously so registration responds fast
+        verifyMail(verificationToken, email).catch((err) => {
+            console.error("Verification email send failed:", err.message);
+        });
 
         //* return response
         res.status(201).json({
@@ -105,10 +106,11 @@ const registerUser = async (req, res) => {
             name: user.name,
             email: user.email,
             role: user.role,
+            teamId: user.teamId,
             teamName: user.teamName,
             teamCode: user.teamCode,
             profileImageUrl: user.profileImageUrl,
-            token: generateToken(user._id)
+            token: generateToken(user._id, user.tokenVersion || 0)
         });
 
     } catch (error) {
@@ -160,16 +162,43 @@ const verification = async (req, res) => {
         user.verificationToken = null
         user.isVerified = true
         await user.save()
-
-        try {
-            await sendWelcomeTeamEmail({
-                email: user.email,
-                name: user.name,
-                teamName: user.teamName
-            });
-        } catch (welcomeMailErr) {
-            console.error("Failed to send Welcome Email:", welcomeMailErr.message);
+        if (!user.teamId) {
+            await resolveOrCreateTeamForUser(user);
         }
+
+        if (user.teamId && user.role === "member") {
+            const io = req.app.get("io");
+            const admins = await User.find({ teamId: user.teamId, role: "admin", status: { $ne: "suspended" } }).select("_id");
+            await createBulkNotifications({
+                io,
+                teamId: user.teamId,
+                recipients: admins.map((a) => a._id),
+                sender: user._id,
+                category: "team",
+                type: "member_joined",
+                title: `New teammate joined: ${user.name}`,
+                description: `${user.name} (${user.email}) verified their account and joined ${user.teamName || "the team"}.`,
+                relatedEntity: { kind: "teammate", id: String(user._id), link: "/teammates" },
+                dedupeKey: `joined:${user._id}`,
+            });
+            await recordActivity({
+                io,
+                teamId: user.teamId,
+                actor: user._id,
+                type: "member_joined",
+                title: `Joined the team`,
+                description: user.email,
+                relatedEntity: { kind: "teammate", id: String(user._id), link: "/teammates" },
+            });
+        }
+
+        sendWelcomeTeamEmail({
+            email: user.email,
+            name: user.name,
+            teamName: user.teamName
+        }).catch((welcomeMailErr) => {
+            console.error("Failed to send Welcome Email:", welcomeMailErr.message);
+        });
 
         return res.status(200).json({
             success: true,
@@ -246,7 +275,12 @@ const verification = async (req, res) => {
 */
 const loginUser = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const rawEmail = req.body?.email;
+        const password = req.body?.password;
+        const email = (rawEmail || "").trim().toLowerCase();
+        if (!email || !password) {
+            return res.status(400).json({ message: "Email and password are required" });
+        }
 
         const user = await User.findOne({ email });
         if (!user) {
@@ -270,9 +304,21 @@ const loginUser = async (req, res) => {
             });
         }
 
-        //* update login status
-        user.isLoggedIn = true;
-        await user.save();
+        if (user.status === "suspended") {
+            return res.status(403).json({
+                message: "Your team access has been suspended. Contact your team administrator."
+            });
+        }
+
+        if (!user.teamId) {
+            await resolveOrCreateTeamForUser(user);
+        }
+
+        //* update login status atomically without full document save overhead
+        await User.updateOne(
+            { _id: user._id },
+            { $set: { isLoggedIn: true, lastSeen: new Date() } }
+        );
 
         //* return user data with JWT
         res.json({
@@ -280,10 +326,13 @@ const loginUser = async (req, res) => {
             name: user.name,
             email: user.email,
             role: user.role,
+            teamId: user.teamId,
             teamName: user.teamName,
             teamCode: user.teamCode,
             profileImageUrl: user.profileImageUrl,
-            token: generateToken(user._id)
+            notificationPreferences: user.notificationPreferences,
+            uiPreferences: user.uiPreferences,
+            token: generateToken(user._id, user.tokenVersion || 0)
         })
 
     } catch (error) {
@@ -301,7 +350,7 @@ const loginUser = async (req, res) => {
 */
 const getUserProfile = async (req, res) => {
     try {
-        const user = await User.findById(req.user.id).select("-password");
+        const user = await User.findById(req.user.id).select("-password").lean();
         if (!user) {
             return res.status(404).json({
                 message: "User not found"
@@ -368,7 +417,7 @@ const updateUserProfile = async (req, res) => {
 
 const forgotPassword = async (req, res) => {
     try {
-        const { email } = req.body
+        const email = (req.body?.email || "").trim().toLowerCase();
         const user = await User.findOne({ email })
         if (!user) {
             return res.status(404).json({
@@ -399,7 +448,7 @@ const forgotPassword = async (req, res) => {
 
 const verifyOTP = async (req, res) => {
     const { otp } = req.body
-    const email = req.params.email
+    const email = (req.params.email || "").trim().toLowerCase()
 
     if (!otp) {
         return res.status(400).json({
@@ -519,8 +568,15 @@ const logoutUser = async (req, res) => {
         }
 
         user.isLoggedIn = false;
+        user.lastSeen = new Date();
+        user.tokenVersion = (user.tokenVersion || 0) + 1;
 
         await user.save();
+
+        const io = req.app.get("io");
+        if (io) {
+            io.to(`user:${user._id}`).disconnectSockets(true);
+        }
 
         return res.status(200).json({
             success: true,

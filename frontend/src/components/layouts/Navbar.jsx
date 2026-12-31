@@ -1,15 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { HiOutlineMenu, HiOutlineX } from "react-icons/hi";
-import { LuZap, LuTerminal } from "react-icons/lu";
+import { LuTerminal } from "react-icons/lu";
+import { Search } from "lucide-react";
 import SideMenu from './SideMenu.jsx';
-import { useNavigate, useLocation } from 'react-router-dom';
+import NotificationBell from './NotificationBell.jsx';
+import GlobalSearchModal from './GlobalSearchModal.jsx';
+import { useSocket } from '../../context/SocketContext.jsx';
+import { useNavigate } from 'react-router-dom';
 
 const Navbar = ({ activeMenu }) => {
 
     const [openSideMenu, setOpenSideMenu] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const navigate = useNavigate();
-    const location = useLocation();
+    const { connected, reconnecting } = useSocket() || {};
+
+    useEffect(() => {
+        const handleKey = (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                setSearchOpen(true);
+            }
+        };
+        window.addEventListener("keydown", handleKey);
+        return () => window.removeEventListener("keydown", handleKey);
+    }, []);
 
     // Scroll Effect Logic
     useEffect(() => {
@@ -82,8 +98,29 @@ const Navbar = ({ activeMenu }) => {
 
                     </div>
 
-                    {/* RIGHT SECTION (Developer status badges & triggers) */}
-                    <div className='flex items-center gap-2.5 sm:gap-3.5'>
+                    {/* RIGHT SECTION (Search, Notifications & Connection Status) */}
+                    <div className='flex items-center gap-2.5 sm:gap-3'>
+
+                        {/* GLOBAL SEARCH TRIGGER */}
+                        <button
+                            type="button"
+                            onClick={() => setSearchOpen(true)}
+                            className='hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900/80 border border-white/10 text-zinc-400 hover:text-cyan-300 hover:border-cyan-500/40 transition-all text-xs cursor-pointer'
+                        >
+                            <Search className='w-3.5 h-3.5' />
+                            <span>Search...</span>
+                            <kbd className='hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-zinc-800 text-zinc-400 rounded'>
+                                Ctrl+K
+                            </kbd>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setSearchOpen(true)}
+                            aria-label="Global Search"
+                            className='sm:hidden w-9 h-9 rounded-2xl bg-zinc-900/80 border border-white/10 flex items-center justify-center text-zinc-300 hover:text-cyan-400 cursor-pointer'
+                        >
+                            <Search className='w-4 h-4' />
+                        </button>
 
                         {/* ENVIRONMENT BADGE (Responsive hidden on tiny screens) */}
                         <div className='hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20'>
@@ -93,26 +130,32 @@ const Navbar = ({ activeMenu }) => {
                             </span>
                         </div>
 
-                        {/* LIVE ACTIVE NODE BADGE */}
-                        <div className='flex items-center gap-2 px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-full bg-zinc-900/90 border border-white/10 shadow-inner'>
+                        {/* LIVE CONNECTION BADGE */}
+                        <div className='flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900/90 border border-white/10 shadow-inner'>
                             <span className='relative flex h-2 w-2'>
-                                <span className='animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75'></span>
-                                <span className='relative inline-flex rounded-full h-2 w-2 bg-emerald-500'></span>
+                                {connected && (
+                                    <span className='animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75'></span>
+                                )}
+                                <span className={`relative inline-flex rounded-full h-2 w-2 ${
+                                    connected ? 'bg-emerald-500' : reconnecting ? 'bg-amber-400' : 'bg-zinc-500'
+                                }`}></span>
                             </span>
-                            <span className='text-[10.5px] sm:text-[11px] font-mono font-bold text-emerald-400 uppercase tracking-wider'>
-                                Active
+                            <span className={`text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-wider ${
+                                connected ? 'text-emerald-400' : reconnecting ? 'text-amber-400' : 'text-zinc-400'
+                            }`}>
+                                {connected ? 'Active' : reconnecting ? 'Syncing' : 'Offline'}
                             </span>
                         </div>
 
-                        {/* QUICK COMMAND ACTION TRIGGER */}
-                        <div className='w-9 h-9 rounded-2xl bg-zinc-900/80 border border-white/10 shadow-inner flex items-center justify-center hover:border-cyan-500/40 hover:shadow-[0_0_15px_rgba(56,189,248,0.3)] text-zinc-400 hover:text-cyan-400 transition-all duration-300 cursor-pointer'>
-                            <LuZap className='text-[15px] transition-colors animate-pulse' />
-                        </div>
+                        {/* NOTIFICATION BELL */}
+                        <NotificationBell />
 
                     </div>
 
                 </div>
             </div>
+
+            <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
 
             {/* MOBILE SIDEBAR (Futuristic Glassmorphic Cyber Drawer) */}
             <div className={`fixed inset-0 z-[70] lg:hidden transition-all duration-300 ${openSideMenu ? "visible opacity-100" : "invisible opacity-0 pointer-events-none"}`}>

@@ -1,6 +1,5 @@
 import {
-    LuLayoutDashboard, LuUsers, LuClipboardCheck, LuSquarePlus, LuLogOut, LuMessageSquare, LuListTodo, LuMegaphone, LuBadgeIndianRupee, LuChartPie, LuClock, LuSettings, LuWallet, LuReceipt, LuHandCoins, LuCreditCard, LuCalendar, LuFolderClosed, LuCircleUser, LuUmbrella, LuCalendarCheck, LuVideo, LuFolderKanban, LuChartNoAxesCombined,
-    LuSparkles
+    LuLayoutDashboard, LuUsers, LuClipboardCheck, LuSquarePlus, LuLogOut, LuMessageSquare, LuListTodo, LuClock, LuSettings, LuWallet, LuCalendar, LuFolderClosed, LuCircleUser, LuUmbrella, LuCalendarCheck, LuVideo, LuFolderKanban, LuChartNoAxesCombined, LuActivity
 } from "react-icons/lu";
 
 export const SIDE_MENU_DATA = [
@@ -30,28 +29,28 @@ export const SIDE_MENU_DATA = [
     },
     {
         id: "05",
-        label: "Team Members",
+        label: "My Teammates",
         icon: LuUsers,
-        path: "/admin/users",
+        path: "/admin/teammates",
     },
     {
         id: "06",
-        label: "Manage Groups",
+        label: "Messaging",
         icon: LuMessageSquare,
-        path: "/admin/groups",
+        path: "/admin/messaging",
     },
     {
         id: "07",
+        label: "Team Hub",
+        icon: LuActivity,
+        path: "/admin/team-hub",
+    },
+    {
+        id: "08",
         label: "Manage Polls",
         icon: LuListTodo,
         path: "/admin/polls",
     },
-    // {
-    //     id: "07",
-    //     label: "Manage Expenses",
-    //     icon: LuReceipt,
-    //     path: "/admin/manage-expenses",
-    // },
     {
         id: "08",
         label: "Expenses",
@@ -72,9 +71,9 @@ export const SIDE_MENU_DATA = [
     },
     {
         id: "11",
-        label: "Meeting Controls",
+        label: "Team Meetings",
         icon: LuVideo,
-        path: "/admin/meeting-controls",
+        path: "/admin/team-meetings",
     },
     {
         id: "12",
@@ -90,24 +89,18 @@ export const SIDE_MENU_DATA = [
     },
     {
         id: "14",
-        label: "Insights",
+        label: "Analytics",
         icon: LuChartNoAxesCombined,
         path: "/admin/insights"
     },
     {
         id: "15",
-        label: "Collab AI",
-        icon: LuSparkles,
-        path: "/admin/collab-ai"
-    },
-    {
-        id: "16",
         label: "Settings",
         icon: LuSettings,
         path: "/admin/settings"
     },
     {
-        id: "17",
+        id: "16",
         label: "Logout",
         icon: LuLogOut,
         path: "logout",
@@ -135,61 +128,67 @@ export const SIDE_MENU_USER_DATA = [
     },
     {
         id: "04",
-        label: "My Groups",
-        icon: LuMessageSquare,
-        path: "/user/groups",
+        label: "My Teammates",
+        icon: LuUsers,
+        path: "/user/teammates",
     },
     {
         id: "05",
+        label: "Messaging",
+        icon: LuMessageSquare,
+        path: "/user/messaging",
+    },
+    {
+        id: "06",
+        label: "Team Hub",
+        icon: LuActivity,
+        path: "/user/team-hub",
+    },
+    {
+        id: "07",
         label: "My Polls",
         icon: LuListTodo,
         path: "/user/polls",
     },
     {
-        id: "06",
+        id: "07",
         label: "Holidays",
         icon: LuUmbrella,
         path: "/user/holidays",
     },
     {
-        id: "07",
+        id: "08",
         label: "My Timesheets",
         icon: LuClock,
         path: "/user/timesheet",
     },
     {
-        id: "08",
+        id: "09",
         label: "Calendar",
         icon: LuCalendar,
         path: "/user/calendar"
     },
     {
-        id: "09",
-        label: "My Meetings",
+        id: "10",
+        label: "Team Meetings",
         icon: LuVideo,
-        path: "/user/meetings",
+        path: "/user/team-meetings",
     },
     {
-        id: "10",
-        label: "Files",
+        id: "11",
+        label: "File Manager",
         icon: LuFolderClosed,
         path: "/user/files"
     },
     {
-        id: "11",
+        id: "12",
         label: "Insights",
         icon: LuChartNoAxesCombined,
         path: "/user/insights"
     },
     {
-        id: "12",
-        label: "Collab AI",
-        icon: LuSparkles,
-        path: "/user/collab-ai"
-    },
-    {
         id: "13",
-        label: "Profile Settings",
+        label: "Settings",
         icon: LuCircleUser,
         path: "/user/profile-settings"
     },

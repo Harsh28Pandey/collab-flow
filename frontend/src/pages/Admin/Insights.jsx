@@ -143,10 +143,6 @@ const Insights = () => {
     const [search, setSearch] = useState("");
     const [overdueTab, setOverdueTab] = useState("overdue"); // "overdue" | "stalled"
 
-    const [aiSummary, setAiSummary] = useState("");
-    const [aiLoading, setAiLoading] = useState(false);
-    const [aiError, setAiError] = useState("");
-
     const fetchInsights = async (isRefresh = false) => {
         try {
             isRefresh ? setRefreshing(true) : setLoading(true);
@@ -158,19 +154,6 @@ const Insights = () => {
         } finally {
             setLoading(false);
             setRefreshing(false);
-        }
-    };
-
-    const fetchAiSummary = async () => {
-        setAiLoading(true);
-        setAiError("");
-        try {
-            const res = await axiosInstance.get(API_PATHS.INSIGHTS.GET_AI_SUMMARY(range));
-            setAiSummary(res.data?.summary || "");
-        } catch (err) {
-            setAiError(err?.response?.data?.message || "Couldn't generate AI insights right now.");
-        } finally {
-            setAiLoading(false);
         }
     };
 
@@ -566,36 +549,6 @@ const Insights = () => {
                         </div>
                     </Card>
                 </div>
-
-                {/* ============ AI-Generated Insights ============ */}
-                <Card className="p-5 sm:p-6 md:p-8">
-                    <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
-                        <SectionTitle icon={Sparkles} title="AI-Generated Insights" subtitle="Summarized from the metrics above" accent="text-cyan-400" />
-                        <button
-                            onClick={fetchAiSummary}
-                            disabled={aiLoading}
-                            className="h-9 px-4 rounded-xl bg-cyan-500/10 border border-cyan-500/25 hover:bg-cyan-500/20 text-cyan-300 text-[11px] font-mono font-bold flex items-center gap-2 cursor-pointer transition-all active:scale-95 disabled:opacity-50"
-                        >
-                            {aiLoading ? <RefreshCw size={13} className="animate-spin" /> : <Sparkles size={13} />}
-                            {aiSummary ? "Regenerate" : "Generate"}
-                        </button>
-                    </div>
-
-                    {aiError && <p className="text-xs font-mono font-bold text-rose-400 mb-3">{aiError}</p>}
-
-                    {aiLoading ? (
-                        <div className="space-y-3">
-                            <SkeletonBlock className="h-4 w-1/3 rounded" />
-                            <SkeletonBlock className="h-3 w-full rounded" />
-                            <SkeletonBlock className="h-3 w-5/6 rounded" />
-                            <SkeletonBlock className="h-3 w-2/3 rounded" />
-                        </div>
-                    ) : aiSummary ? (
-                        <MarkdownMessage content={aiSummary} />
-                    ) : (
-                        <p className="text-xs font-mono text-zinc-500">Click "Generate" to get an AI-written highlights / risks / recommendations summary for your team.</p>
-                    )}
-                </Card>
 
             </div>
 

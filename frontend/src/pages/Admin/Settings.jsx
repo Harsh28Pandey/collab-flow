@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import DashboardLayout from "../../components/layouts/DashboardLayout.jsx";
+import PreferencesPanel from "../../components/Workspace/PreferencesPanel.jsx";
 import axiosInstance from "../../utils/axiosInstance";
 import { API_PATHS } from "../../utils/apiPaths";
 
@@ -975,6 +976,8 @@ const Settings = () => {
                     </div>
                 </div>
             )}
+
+            <PreferencesPanel />
 
             <style>{`
                 @keyframes shimmer {

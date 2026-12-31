@@ -1,5 +1,13 @@
 const mongoose = require("mongoose");
 const Expense = require("../models/expense.model.js");
+const { resolveOrCreateTeamForUser } = require("../utils/teamHelper.js");
+
+const ensureTeamId = async (user) => {
+    if (!user.teamId && user.teamCode) {
+        await resolveOrCreateTeamForUser(user);
+    }
+    return user.teamId;
+};
 
 // @desc    Create an expense
 // @route   POST /api/expenses
@@ -15,12 +23,16 @@ const createExpense = async (req, res) => {
             return res.status(400).json({ message: "Select a recurring frequency" });
         }
 
+        const teamId = await ensureTeamId(req.user);
+
         const expense = await Expense.create({
             title, amount, category, date, paymentMode,
             vendor: vendor || "", notes: notes || "",
             isRecurring: !!isRecurring,
             recurringFrequency: isRecurring ? recurringFrequency : null,
             createdBy: req.user._id,
+            teamId,
+            teamCode: req.user.teamCode,
         });
 
         res.status(201).json({ message: "Expense added successfully", expense });
@@ -29,12 +41,13 @@ const createExpense = async (req, res) => {
     }
 };
 
-// @desc    Get all expenses (filtering/sorting/search done client-side, same as Tasks)
+// @desc    Get all expenses (team-scoped)
 // @route   GET /api/expenses
 // @access  Private/Admin
 const getAllExpenses = async (req, res) => {
     try {
-        const expenses = await Expense.find().populate("createdBy", "name email").sort({ date: -1, createdAt: -1 });
+        const teamId = await ensureTeamId(req.user);
+        const expenses = await Expense.find({ teamId }).populate("createdBy", "name email").sort({ date: -1, createdAt: -1 });
         res.status(200).json({ expenses });
     } catch (error) {
         res.status(500).json({ message: "Server error", error: error.message });
@@ -48,6 +61,9 @@ const getExpenseById = async (req, res) => {
     try {
         const expense = await Expense.findById(req.params.id);
         if (!expense) return res.status(404).json({ message: "Expense not found" });
+        if (String(expense.teamId) !== String(req.user.teamId)) {
+            return res.status(403).json({ message: "Access denied: cross-team expense" });
+        }
         res.status(200).json({ expense });
     } catch (error) {
         res.status(500).json({ message: "Server error", error: error.message });
@@ -61,6 +77,9 @@ const updateExpense = async (req, res) => {
     try {
         const expense = await Expense.findById(req.params.id);
         if (!expense) return res.status(404).json({ message: "Expense not found" });
+        if (String(expense.teamId) !== String(req.user.teamId)) {
+            return res.status(403).json({ message: "Access denied: cross-team expense" });
+        }
 
         const { title, amount, category, date, paymentMode, vendor, notes, isRecurring, recurringFrequency } = req.body;
         if (!title || !amount || !category || !date || !paymentMode) {
@@ -91,6 +110,9 @@ const deleteExpense = async (req, res) => {
     try {
         const expense = await Expense.findById(req.params.id);
         if (!expense) return res.status(404).json({ message: "Expense not found" });
+        if (String(expense.teamId) !== String(req.user.teamId)) {
+            return res.status(403).json({ message: "Access denied: cross-team expense" });
+        }
         await expense.deleteOne();
         res.status(200).json({ message: "Expense deleted successfully" });
     } catch (error) {
@@ -103,6 +125,7 @@ const deleteExpense = async (req, res) => {
 // @access  Private/Admin
 const getExpenseSummary = async (req, res) => {
     try {
+        const teamId = await ensureTeamId(req.user);
         const now = new Date();
         const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
         const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -110,21 +133,24 @@ const getExpenseSummary = async (req, res) => {
 
         const [overall, thisMonth, lastMonth, byPaymentMode, topCategory] = await Promise.all([
             Expense.aggregate([
+                { $match: { teamId } },
                 { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 }, avg: { $avg: "$amount" } } },
             ]),
             Expense.aggregate([
-                { $match: { date: { $gte: startOfThisMonth, $lt: startOfNextMonth } } },
+                { $match: { teamId, date: { $gte: startOfThisMonth, $lt: startOfNextMonth } } },
                 { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
             ]),
             Expense.aggregate([
-                { $match: { date: { $gte: startOfLastMonth, $lt: startOfThisMonth } } },
+                { $match: { teamId, date: { $gte: startOfLastMonth, $lt: startOfThisMonth } } },
                 { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
             ]),
             Expense.aggregate([
+                { $match: { teamId } },
                 { $group: { _id: "$paymentMode", total: { $sum: "$amount" }, count: { $sum: 1 } } },
                 { $sort: { total: -1 } },
             ]),
             Expense.aggregate([
+                { $match: { teamId } },
                 { $group: { _id: "$category", total: { $sum: "$amount" } } },
                 { $sort: { total: -1 } },
                 { $limit: 1 },
@@ -153,8 +179,9 @@ const getExpenseSummary = async (req, res) => {
 // @access  Private/Admin
 const getCategoryBreakdown = async (req, res) => {
     try {
+        const teamId = await ensureTeamId(req.user);
         const { month, year } = req.query;
-        const match = {};
+        const match = { teamId };
         if (month && year) {
             const start = new Date(Number(year), Number(month) - 1, 1);
             const end = new Date(Number(year), Number(month), 1);
@@ -162,7 +189,7 @@ const getCategoryBreakdown = async (req, res) => {
         }
 
         const breakdown = await Expense.aggregate([
-            ...(Object.keys(match).length ? [{ $match: match }] : []),
+            { $match: match },
             { $group: { _id: "$category", total: { $sum: "$amount" }, count: { $sum: 1 } } },
             { $sort: { total: -1 } },
         ]);
@@ -178,12 +205,13 @@ const getCategoryBreakdown = async (req, res) => {
 // @access  Private/Admin
 const getMonthlyTrend = async (req, res) => {
     try {
+        const teamId = await ensureTeamId(req.user);
         const months = Math.min(Math.max(Number(req.query.months) || 6, 1), 24);
         const now = new Date();
         const start = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
 
         const trend = await Expense.aggregate([
-            { $match: { date: { $gte: start } } },
+            { $match: { teamId, date: { $gte: start } } },
             {
                 $group: {
                     _id: { year: { $year: "$date" }, month: { $month: "$date" } },

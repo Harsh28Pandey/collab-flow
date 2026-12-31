@@ -1,7 +1,7 @@
 const File = require("../models/file.model.js");
 const mongoose = require("mongoose");
-// ✅ NEW — only used for the optional, safe project-activity hook below.
 const Project = require("../models/project.model.js");
+const { resolveOrCreateTeamForUser } = require("../utils/teamHelper.js");
 
 const imagekit = require("../config/imagekit.js");
 
@@ -52,6 +52,10 @@ exports.uploadFile = async (req, res) => {
                     "/collab-flow-files",
             });
 
+        if (!req.user.teamId && req.user.teamCode) {
+            await resolveOrCreateTeamForUser(req.user);
+        }
+
         // Save to DB
         const newFile = await File.create({
 
@@ -82,6 +86,12 @@ exports.uploadFile = async (req, res) => {
 
             uploadedBy:
                 req.user._id,
+
+            teamId:
+                req.user.teamId,
+
+            teamCode:
+                req.user.teamCode,
         });
 
         const populatedFile =
@@ -161,8 +171,16 @@ exports.getProjectFiles = async (req, res) => {
             adminId = admin._id;
         }
 
+        if (!currentUser.teamId && currentUser.teamCode) {
+            await resolveOrCreateTeamForUser(currentUser);
+        }
+
         const files = await File.find({
-            project: adminId,
+            teamId: currentUser.teamId,
+            $or: [
+                { project: adminId },
+                { sharedWith: currentUser._id },
+            ],
         })
             .populate(
                 "uploadedBy",
@@ -198,6 +216,13 @@ exports.deleteFile = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: "File not found",
+            });
+        }
+
+        if (String(file.teamId) !== String(req.user.teamId)) {
+            return res.status(403).json({
+                success: false,
+                message: "Access denied: cross-team file",
             });
         }
 

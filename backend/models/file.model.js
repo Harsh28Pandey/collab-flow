@@ -46,6 +46,31 @@ const fileSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
         },
+
+        teamId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Team",
+            index: true,
+        },
+
+        teamCode: {
+            type: String,
+            index: true,
+        },
+
+        sharedWith: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "User",
+            },
+        ],
+
+        sharedGroups: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Conversation",
+            },
+        ],
     },
     {
         timestamps: true,

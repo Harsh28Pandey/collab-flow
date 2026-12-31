@@ -23,6 +23,11 @@ const pollSchema = new mongoose.Schema({
         type: String,
         required: true,
         index: true
+    },
+    teamId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Team",
+        index: true
     }
 }, { timestamps: true });
 

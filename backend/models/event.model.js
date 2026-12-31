@@ -42,10 +42,19 @@ const EventSchema = new mongoose.Schema(
             ref: "User",
             required: true,
         },
+        teamId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Team",
+            index: true,
+        },
+        teamCode: {
+            type: String,
+            index: true,
+        },
     },
     { timestamps: true }
 );
 
-EventSchema.index({ date: 1 });
+EventSchema.index({ teamId: 1, date: 1 });
 
 module.exports = mongoose.model("Event", EventSchema);

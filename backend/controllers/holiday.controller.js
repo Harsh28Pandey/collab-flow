@@ -1,6 +1,8 @@
 const Holiday = require("../models/holiday.model.js");
 const User = require("../models/user.model.js");
 const { sendHolidayRequestEmail, sendHolidayReviewEmail } = require("../emailVerify/verifyMail.js");
+const { resolveOrCreateTeamForUser } = require("../utils/teamHelper.js");
+const { createBulkNotifications } = require("../services/notificationService.js");
 
 const daysBetween = (from, to) => {
     const start = new Date(new Date(from).setHours(0, 0, 0, 0));
@@ -21,6 +23,10 @@ const applyHoliday = async (req, res) => {
             return res.status(400).json({ message: "End date cannot be before the start date" });
         }
 
+        if (!req.user.teamId && req.user.teamCode) {
+            await resolveOrCreateTeamForUser(req.user);
+        }
+
         const holiday = await Holiday.create({
             user: req.user._id,
             leaveType,
@@ -28,6 +34,8 @@ const applyHoliday = async (req, res) => {
             toDate,
             totalDays: daysBetween(fromDate, toDate),
             reason,
+            teamId: req.user.teamId,
+            teamCode: req.user.teamCode,
         });
 
         try {
@@ -48,11 +56,26 @@ const applyHoliday = async (req, res) => {
                     totalDays: holiday.totalDays,
                     reason
                 });
-            } else {
-                console.log("No admin found for teamCode:", req.user.teamCode, "- skipping holiday email");
             }
         } catch (mailErr) {
             console.error("Error sending holiday request email:", mailErr.message);
+        }
+
+        if (req.user.teamId) {
+            const io = req.app.get("io");
+            const admins = await User.find({ teamId: req.user.teamId, role: "admin", status: { $ne: "suspended" } }).select("_id");
+            await createBulkNotifications({
+                io,
+                teamId: req.user.teamId,
+                recipients: admins.map((a) => a._id),
+                sender: req.user._id,
+                category: "team",
+                type: "holiday_requested",
+                title: `Leave request from ${req.user.name}`,
+                description: `${leaveType} (${holiday.totalDays} day(s))`,
+                relatedEntity: { kind: "holiday", id: String(holiday._id), link: "/holidays" },
+                dedupeKey: `holreq:${holiday._id}`,
+            });
         }
 
         res.status(201).json({ message: "Holiday request submitted successfully", holiday });
@@ -134,7 +157,10 @@ const deleteHoliday = async (req, res) => {
 // @access  Private/Admin
 const getAllHolidays = async (req, res) => {
     try {
-        const filter = {};
+        if (!req.user.teamId && req.user.teamCode) {
+            await resolveOrCreateTeamForUser(req.user);
+        }
+        const filter = { teamId: req.user.teamId };
         if (req.query.status && ["Pending", "Approved", "Rejected"].includes(req.query.status)) {
             filter.status = req.query.status;
         }
@@ -160,6 +186,9 @@ const reviewHoliday = async (req, res) => {
 
         const holiday = await Holiday.findById(req.params.id).populate("user", "name email");
         if (!holiday) return res.status(404).json({ message: "Holiday request not found" });
+        if (String(holiday.teamId) !== String(req.user.teamId)) {
+            return res.status(403).json({ message: "Access denied: cross-team holiday request" });
+        }
         if (holiday.status !== "Pending") {
             return res.status(400).json({ message: "This request has already been reviewed" });
         }

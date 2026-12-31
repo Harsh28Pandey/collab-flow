@@ -25,8 +25,11 @@ const connectDB = async () => {
 
     try {
         await mongoose.connect(process.env.MONGO_URI, {
-            serverSelectionTimeoutMS: 8000, // Vercel ke 10s function timeout ke andar rakha
-            socketTimeoutMS: 45000,          // actual queries ke liye zyada time (connection ke baad)
+            maxPoolSize: 20,
+            minPoolSize: 2,
+            serverSelectionTimeoutMS: 10000,
+            socketTimeoutMS: 45000,
+            family: 4,
         });
     } catch (error) {
         console.log("MongoDB Connection Error (catch block):");

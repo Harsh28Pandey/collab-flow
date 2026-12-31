@@ -1,0 +1,12 @@
+services:
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: collab-flow-livekit
+    restart: unless-stopped
+    command: --config /etc/livekit.yaml --dev
+    ports:
+      - "7880:7880"     # HTTP / WebSocket signaling
+      - "7881:7881"     # WebRTC over TCP
+      - "7882:7882/udp" # WebRTC over UDP (single port mux)
+    volumes:
+      - ./livekit/livekit.yaml:/etc/livekit.yaml:ro

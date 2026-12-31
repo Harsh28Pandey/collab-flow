@@ -141,10 +141,9 @@ const Navbar = () => {
                                                 {user?.role === "admin" && (
                                                     <>
                                                         <DropdownItem label="Manage Projects" onClick={() => handleNavigate("/admin/projects")} />
-                                                        {/* <DropdownItem label="File Manager" onClick={() => handleNavigate("/admin/file-manager")} /> */}
-                                                        {/* <DropdownItem label="Manage Holidays" onClick={() => handleNavigate("/admin/holidays")} /> */}
-                                                        <DropdownItem label="Meeting Controls" onClick={() => handleNavigate("/admin/meeting-controls")} />
-                                                        <DropdownItem label="Collab AI" onClick={() => handleNavigate("/admin/collab-ai")} />
+                                                        <DropdownItem label="My Teammates" onClick={() => handleNavigate("/admin/teammates")} />
+                                                        <DropdownItem label="Messaging" onClick={() => handleNavigate("/admin/messaging")} />
+                                                        <DropdownItem label="Team Meetings" onClick={() => handleNavigate("/admin/team-meetings")} />
                                                         <DropdownItem label="Expenses" onClick={() => handleNavigate("/admin/expenses")} />
                                                         <DropdownItem label="Profile & Settings" onClick={() => handleNavigate("/admin/settings")} />
                                                     </>
@@ -152,10 +151,9 @@ const Navbar = () => {
                                                 {user?.role !== "admin" && (
                                                     <>
                                                         <DropdownItem label="My Projects" onClick={() => handleNavigate("/user/projects")} />
-                                                        {/* <DropdownItem label="Files" onClick={() => handleNavigate("/user/files")} /> */}
-                                                        {/* <DropdownItem label="My Holidays" onClick={() => handleNavigate("/user/holidays")} /> */}
-                                                        <DropdownItem label="My Meetings" onClick={() => handleNavigate("/user/meetings")} />
-                                                        <DropdownItem label="Collab AI" onClick={() => handleNavigate("/user/collab-ai")} />
+                                                        <DropdownItem label="My Teammates" onClick={() => handleNavigate("/user/teammates")} />
+                                                        <DropdownItem label="Messaging" onClick={() => handleNavigate("/user/messaging")} />
+                                                        <DropdownItem label="Team Meetings" onClick={() => handleNavigate("/user/team-meetings")} />
                                                         <DropdownItem label="Profile & Settings" onClick={() => handleNavigate("/user/profile-settings")} />
                                                     </>
                                                 )}
@@ -255,10 +253,9 @@ const Navbar = () => {
                                             {user?.role === "admin" && (
                                                 <>
                                                     <DropdownItem label="Manage Projects" onClick={() => handleNavigate("/admin/projects")} />
-                                                    {/* <DropdownItem label="File Manager" onClick={() => handleNavigate("/admin/file-manager")} /> */}
-                                                    {/* <DropdownItem label="Manage Holidays" onClick={() => handleNavigate("/admin/holidays")} /> */}
-                                                    <DropdownItem label="Meeting Controls" onClick={() => handleNavigate("/admin/meeting-controls")} />
-                                                    <DropdownItem label="Collab AI" onClick={() => handleNavigate("/admin/collab-ai")} />
+                                                    <DropdownItem label="My Teammates" onClick={() => handleNavigate("/admin/teammates")} />
+                                                    <DropdownItem label="Messaging" onClick={() => handleNavigate("/admin/messaging")} />
+                                                    <DropdownItem label="Team Meetings" onClick={() => handleNavigate("/admin/team-meetings")} />
                                                     <DropdownItem label="Expenses" onClick={() => handleNavigate("/admin/expenses")} />
                                                     <DropdownItem label="Profile & Settings" onClick={() => handleNavigate("/admin/settings")} />
                                                 </>
@@ -266,10 +263,9 @@ const Navbar = () => {
                                             {user?.role !== "admin" && (
                                                 <>
                                                     <DropdownItem label="My Projects" onClick={() => handleNavigate("/user/projects")} />
-                                                    {/* <DropdownItem label="Files" onClick={() => handleNavigate("/user/files")} /> */}
-                                                    {/* <DropdownItem label="My Holidays" onClick={() => handleNavigate("/user/holidays")} /> */}
-                                                    <DropdownItem label="My Meetings" onClick={() => handleNavigate("/user/meetings")} />
-                                                    <DropdownItem label="Collab AI" onClick={() => handleNavigate("/user/collab-ai")} />
+                                                    <DropdownItem label="My Teammates" onClick={() => handleNavigate("/user/teammates")} />
+                                                    <DropdownItem label="Messaging" onClick={() => handleNavigate("/user/messaging")} />
+                                                    <DropdownItem label="Team Meetings" onClick={() => handleNavigate("/user/team-meetings")} />
                                                     <DropdownItem label="Profile & Settings" onClick={() => handleNavigate("/user/profile-settings")} />
                                                 </>
                                             )}

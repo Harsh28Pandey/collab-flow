@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { UserContext } from '../../context/userContext.jsx';
+import { useSocket } from '../../context/SocketContext.jsx';
 
 import {
     SIDE_MENU_DATA,
@@ -28,6 +29,11 @@ import {
 const SideMenu = ({ activeMenu }) => {
 
     const { user, clearUser } = useContext(UserContext);
+    const {
+        unreadConversationsCount = 0,
+        unreadTeamHubCount = 0,
+        unreadMeetingsCount = 0,
+    } = useSocket() || {};
 
     const [sideMenuData, setSideMenuData] = useState([]);
     const [expenseDropdownOpen, setExpenseDropdownOpen] = useState(false);
@@ -50,6 +56,14 @@ const SideMenu = ({ activeMenu }) => {
     const isExpenseActive = expenseRoutes.includes(
         location.pathname
     );
+
+    const isMenuItemActive = (item) => {
+        if (!item?.path || item.path === "logout") return false;
+        const path = location.pathname;
+        if (item.path === "/admin/expenses") return isExpenseActive;
+        if (item.path === "/user/tasks" && path.startsWith("/user/task-details")) return true;
+        return path === item.path || path.startsWith(`${item.path}/`);
+    };
 
     // ================= AUTO OPEN DROPDOWN =================
 
@@ -210,12 +224,7 @@ const SideMenu = ({ activeMenu }) => {
 
                         {sideMenuData.map((item, index) => {
 
-                            const isActive =
-                                activeMenu === item.label ||
-                                (
-                                    item.label === "Expenses" &&
-                                    isExpenseActive
-                                );
+                            const isActive = isMenuItemActive(item);
 
                             // ================= EXPENSE DROPDOWN =================
 
@@ -449,9 +458,27 @@ const SideMenu = ({ activeMenu }) => {
                                         <item.icon className="text-[14px]" />
                                     </div>
 
-                                    <span className='relative z-10 tracking-wide'>
+                                    <span className='relative z-10 tracking-wide flex-1 text-left'>
                                         {item.label}
                                     </span>
+
+                                    {item.label === "Messaging" && unreadConversationsCount > 0 && (
+                                        <span className='relative z-10 min-w-[20px] h-[20px] px-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-[10px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(56,189,248,0.5)]'>
+                                            {unreadConversationsCount > 99 ? "99+" : unreadConversationsCount}
+                                        </span>
+                                    )}
+
+                                    {item.label === "Team Hub" && unreadTeamHubCount > 0 && (
+                                        <span className='relative z-10 min-w-[20px] h-[20px] px-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-[10px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(56,189,248,0.5)]'>
+                                            {unreadTeamHubCount > 99 ? "99+" : unreadTeamHubCount}
+                                        </span>
+                                    )}
+
+                                    {item.label === "Team Meetings" && unreadMeetingsCount > 0 && (
+                                        <span className='relative z-10 min-w-[20px] h-[20px] px-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-[10px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(56,189,248,0.5)]'>
+                                            {unreadMeetingsCount > 99 ? "99+" : unreadMeetingsCount}
+                                        </span>
+                                    )}
 
                                 </button>
                             );

@@ -1,4 +1,7 @@
 const Poll = require("../models/poll.model.js");
+const User = require("../models/user.model.js");
+const { resolveOrCreateTeamForUser } = require("../utils/teamHelper.js");
+const { createBulkNotifications, recordActivity } = require("../services/notificationService.js");
 
 //* Create Poll (Admin only)
 const createPoll = async (req, res) => {
@@ -9,6 +12,10 @@ const createPoll = async (req, res) => {
             return res.status(400).json({ msg: "Invalid poll data" });
         }
 
+        if (!req.user.teamId && req.user.teamCode) {
+            await resolveOrCreateTeamForUser(req.user);
+        }
+
         const poll = new Poll({
             question,
             options: options.map(opt => ({
@@ -17,10 +24,37 @@ const createPoll = async (req, res) => {
             })),
             expiry,
             status: "active",
+            teamId: req.user.teamId,
             teamCode: req.user.teamCode
         });
 
         await poll.save();
+
+        const io = req.app.get("io");
+        if (req.user.teamId) {
+            const teamUsers = await User.find({ teamId: req.user.teamId, status: { $ne: "suspended" } }).select("_id");
+            await createBulkNotifications({
+                io,
+                teamId: req.user.teamId,
+                recipients: teamUsers.map((u) => u._id),
+                sender: req.user._id,
+                category: "poll",
+                type: "poll_created",
+                title: `New team poll: ${question}`,
+                description: `${req.user.name} created a poll. Cast your vote!`,
+                relatedEntity: { kind: "poll", id: String(poll._id), link: "/polls" },
+                dedupeKey: `poll:${poll._id}`,
+            });
+
+            await recordActivity({
+                io,
+                teamId: req.user.teamId,
+                actor: req.user._id,
+                type: "poll_created",
+                title: `Created poll "${question}"`,
+                relatedEntity: { kind: "poll", id: String(poll._id), link: "/polls" },
+            });
+        }
 
         res.status(201).json({
             success: true,

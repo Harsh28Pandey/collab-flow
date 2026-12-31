@@ -2,6 +2,7 @@ import React, { useContext, Suspense, lazy } from 'react'
 import { BrowserRouter as Router, Routes, Route, Outlet, Navigate } from "react-router-dom"
 import PrivateRoute from './routes/PrivateRoute.jsx'
 import UserProvider, { UserContext } from './context/userContext.jsx'
+import { SocketProvider } from './context/SocketContext.jsx'
 import { Toaster } from 'react-hot-toast'
 import ScrollToTop from './components/ScrollToTop.jsx'
 
@@ -42,26 +43,27 @@ const TimeSheet = lazy(() => import('./pages/Admin/TimeSheet.jsx'))
 const Settings = lazy(() => import('./pages/Admin/Settings.jsx'))
 const ManageProjects = lazy(() => import('./pages/Admin/ManageProjects.jsx'))
 const AdminInsights = lazy(() => import('./pages/Admin/Insights.jsx'))
-const AdminCollabAI = lazy(() => import('./pages/Admin/CollabAI.jsx'))
 
 // ✅ User — lazy
 const UserDashboard = lazy(() => import('./pages/User/UserDashboard.jsx'))
 const MyTasks = lazy(() => import('./pages/User/MyTasks.jsx'))
 const ViewTaskDetails = lazy(() => import('./pages/User/ViewTaskDetails.jsx'))
-const MyGroups = lazy(() => import('./pages/User/MyGroups.jsx'))
 const MyPolls = lazy(() => import('./pages/User/MyPolls.jsx'))
 const Calendar = lazy(() => import('./pages/User/Calendar.jsx'))
 const Files = lazy(() => import('./pages/User/Files.jsx'))
 const ProfileSettings = lazy(() => import('./pages/User/ProfileSettings.jsx'))
 const MyTimesheets = lazy(() => import('./pages/User/MyTimesheets.jsx'))
 const MyHolidays = lazy(() => import('./pages/User/MyHolidays.jsx'))
-const MyMeetings = lazy(() => import('./pages/User/MyMeetings.jsx'))
 const MyProjects = lazy(() => import('./pages/User/MyProjects.jsx'))
 const UserInsights = lazy(() => import('./pages/User/Insights.jsx'))
-const UserCollabAI = lazy(() => import('./pages/User/CollabAI.jsx'))
 
 // ✅ Shared — lazy
 const ProjectDetails = lazy(() => import('./components/Projects/ProjectDetails.jsx'))
+const Teammates = lazy(() => import('./pages/Shared/Teammates.jsx'))
+const Messaging = lazy(() => import('./pages/Shared/Messaging.jsx'))
+const TeamMeetings = lazy(() => import('./pages/Shared/TeamMeetings.jsx'))
+const MeetingRoom = lazy(() => import('./pages/Shared/MeetingRoom.jsx'))
+const TeamHub = lazy(() => import('./pages/Shared/TeamHub.jsx'))
 const NotFound = lazy(() => import('./pages/NotFound.jsx'))
 
 // ✅ Lightweight fallback shown while a lazy chunk downloads — pure CSS, no extra JS/image cost
@@ -74,6 +76,7 @@ const RouteLoader = () => (
 const App = () => {
     return (
         <UserProvider>
+            <SocketProvider>
             <div>
                 <Router>
                     <ScrollToTop />
@@ -106,8 +109,13 @@ const App = () => {
                                 <Route path='/admin/projects' element={<ManageProjects />} />
                                 <Route path='/admin/projects/:id' element={<ProjectDetails />} />
                                 <Route path='/admin/create-task' element={<CreateTask />} />
-                                <Route path='/admin/users' element={<ManageUsers />} />
-                                <Route path='/admin/groups' element={<AdminGroups />} />
+                                <Route path='/admin/teammates' element={<Teammates />} />
+                                <Route path='/admin/users' element={<Navigate to="/admin/teammates" replace />} />
+                                <Route path='/admin/messaging' element={<Messaging />} />
+                                <Route path='/admin/groups' element={<Navigate to="/admin/messaging" replace />} />
+                                <Route path='/admin/team-meetings' element={<TeamMeetings />} />
+                                <Route path='/admin/team-hub' element={<TeamHub />} />
+                                <Route path='/admin/meeting-controls' element={<Navigate to="/admin/team-meetings" replace />} />
                                 <Route path='/admin/polls' element={<ManagePolls />} />
                                 <Route path='/admin/expenses' element={<Expenses />} />
                                 <Route path='/admin/manage-expenses' element={<ManageExpenses />} />
@@ -116,11 +124,9 @@ const App = () => {
                                 <Route path='/admin/expense-analytics' element={<ExpenseAnalytics />} />
                                 <Route path='/admin/holidays' element={<ManageHolidays />} />
                                 <Route path='/admin/file-manager' element={<FileManager />} />
-                                <Route path='/admin/meeting-controls' element={<MeetingControls />} />
                                 <Route path='/admin/calendar' element={<AdminCalendar />} />
                                 <Route path='/admin/timesheet' element={<TimeSheet />} />
                                 <Route path='/admin/insights' element={<AdminInsights />} />
-                                <Route path='/admin/collab-ai' element={<AdminCollabAI />} />
                                 <Route path='/admin/settings' element={<Settings />} />
                             </Route>
 
@@ -131,16 +137,24 @@ const App = () => {
                                 <Route path='/user/projects' element={<MyProjects />} />
                                 <Route path='/user/projects/:id' element={<ProjectDetails />} />
                                 <Route path='/user/task-details/:id' element={<ViewTaskDetails />} />
-                                <Route path='/user/groups' element={<MyGroups />} />
+                                <Route path='/user/teammates' element={<Teammates />} />
+                                <Route path='/user/messaging' element={<Messaging />} />
+                                <Route path='/user/groups' element={<Navigate to="/user/messaging" replace />} />
+                                <Route path='/user/team-meetings' element={<TeamMeetings />} />
+                                <Route path='/user/team-hub' element={<TeamHub />} />
+                                <Route path='/user/meetings' element={<Navigate to="/user/team-meetings" replace />} />
                                 <Route path='/user/polls' element={<MyPolls />} />
                                 <Route path='/user/timesheet' element={<MyTimesheets />} />
                                 <Route path='/user/holidays' element={<MyHolidays />} />
-                                <Route path='/user/meetings' element={<MyMeetings />} />
                                 <Route path='/user/calendar' element={<Calendar />} />
                                 <Route path='/user/files' element={<Files />} />
                                 <Route path='/user/insights' element={<UserInsights />} />
-                                <Route path='/user/collab-ai' element={<UserCollabAI />} />
                                 <Route path='/user/profile-settings' element={<ProfileSettings />} />
+                            </Route>
+
+                            {/* Shared Dedicated Meeting Room (opens in new tab) */}
+                            <Route element={<PrivateRoute allowedRoles={["admin", "user"]} />}>
+                                <Route path='/meeting/:meetingId' element={<MeetingRoom />} />
                             </Route>
 
                             <Route path="*" element={<NotFound />} />
@@ -160,6 +174,7 @@ const App = () => {
                     }
                 }}
             />
+            </SocketProvider>
         </UserProvider>
     )
 }

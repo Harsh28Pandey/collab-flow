@@ -34,11 +34,20 @@ const BudgetSchema = new mongoose.Schema(
             ref: "User",
             required: true,
         },
+        teamId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Team",
+            index: true,
+        },
+        teamCode: {
+            type: String,
+            index: true,
+        },
     },
     { timestamps: true }
 );
 
-// one budget per category per month/year
-BudgetSchema.index({ category: 1, month: 1, year: 1 }, { unique: true });
+// one budget per team + category per month/year
+BudgetSchema.index({ teamId: 1, category: 1, month: 1, year: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model("Budget", BudgetSchema);

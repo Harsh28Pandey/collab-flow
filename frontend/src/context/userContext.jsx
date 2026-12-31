@@ -32,14 +32,21 @@ const UserProvider = ({ children }) => {
     }, []);
 
     const updateUser = (userData) => {
+        // If switching accounts or teams, purge any stale cached team state
+        if (user && (String(user._id) !== String(userData?._id) || String(user.teamId || "") !== String(userData?.teamId || ""))) {
+            sessionStorage.clear();
+        }
         setUser(userData);
-        localStorage.setItem("token", userData.token);  //* save token
+        if (userData?.token) {
+            localStorage.setItem("token", userData.token);
+        }
         setLoading(false);
     };
 
     const clearUser = () => {
         setUser(null);
         localStorage.removeItem("token");
+        sessionStorage.clear();
     };
 
     return (

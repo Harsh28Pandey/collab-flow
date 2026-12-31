@@ -15,7 +15,7 @@ const UserCard = ({ userInfo }) => {
 
     return (
 
-        <div className='group relative overflow-hidden bg-zinc-950/60 backdrop-blur-3xl border border-white/10 hover:border-cyan-500/40 rounded-[2rem] p-4 shadow-[0_10px_30px_rgba(0,0,0,0.8)] hover:shadow-[0_20px_50px_rgba(56,189,248,0.15)] transition-all duration-300 cursor-pointer select-none'>
+        <div className='group relative overflow-hidden bg-zinc-950/60 backdrop-blur-3xl border border-white/10 hover:border-cyan-500/40 rounded-3xl p-4 shadow-[0_10px_30px_rgba(0,0,0,0.8)] hover:shadow-[0_20px_50px_rgba(56,189,248,0.15)] transition-all duration-300 cursor-pointer select-none'>
 
             {/* Ambient Glow Orb */}
             <div className='absolute top-0 right-0 w-28 h-28 bg-cyan-500/10 blur-[60px] rounded-full opacity-0 group-hover:opacity-100 transition-all duration-500 pointer-events-none'></div>

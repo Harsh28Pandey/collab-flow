@@ -29,7 +29,55 @@ const userSchema = new mongoose.Schema({
     },
     teamCode: {
         type: String,
+        default: null,
+        index: true
+    },
+    teamId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Team",
+        default: null,
+        index: true
+    },
+    designation: {
+        type: String,
+        default: ""
+    },
+    status: {
+        type: String,
+        enum: ["active", "suspended"],
+        default: "active"
+    },
+    lastSeen: {
+        type: Date,
         default: null
+    },
+    teamHubActivityReadAt: {
+        type: Date,
+        default: null
+    },
+    dashboardPreferences: {
+        hiddenWidgets: { type: [String], default: [] },
+        widgetOrder: { type: [String], default: [] },
+        dateRange: { type: String, default: "30d" }
+    },
+    tokenVersion: {
+        type: Number,
+        default: 0
+    },
+    notificationPreferences: {
+        directMessages: { type: Boolean, default: true },
+        groupMessages: { type: Boolean, default: true },
+        taskAssignments: { type: Boolean, default: true },
+        meetingReminders: { type: Boolean, default: true },
+        announcements: { type: Boolean, default: true },
+        emailNotifications: { type: Boolean, default: false },
+        soundEnabled: { type: Boolean, default: true }
+    },
+    uiPreferences: {
+        density: { type: String, enum: ["compact", "comfortable"], default: "comfortable" },
+        defaultMessagingView: { type: String, enum: ["all", "groups", "direct"], default: "all" },
+        timezone: { type: String, default: "UTC" },
+        language: { type: String, default: "en" }
     },
     bio: {
         type: String,

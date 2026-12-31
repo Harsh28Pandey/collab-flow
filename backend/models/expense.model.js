@@ -60,12 +60,21 @@ const ExpenseSchema = new mongoose.Schema(
             ref: "User",
             required: true,
         },
+        teamId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Team",
+            index: true,
+        },
+        teamCode: {
+            type: String,
+            index: true,
+        },
     },
     { timestamps: true }
 );
 
-ExpenseSchema.index({ date: -1 });
-ExpenseSchema.index({ category: 1 });
+ExpenseSchema.index({ teamId: 1, date: -1 });
+ExpenseSchema.index({ teamId: 1, category: 1 });
 
 module.exports = mongoose.model("Expense", ExpenseSchema);
 module.exports.EXPENSE_CATEGORIES = EXPENSE_CATEGORIES;

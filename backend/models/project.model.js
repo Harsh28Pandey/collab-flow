@@ -90,6 +90,11 @@ const projectSchema = new mongoose.Schema({
         required: true,
         index: true
     },
+    teamId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Team",
+        index: true
+    },
     createdBy: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User"
